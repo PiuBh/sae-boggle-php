@@ -23,7 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // BASE_URL vient de la config et pas de $_SERVER['HTTP_HOST'], que le visiteur peut falsifier
         // pour faire envoyer un lien vers son propre site.
-        $baseUrl = lire_config('BASE_URL');
+        // rtrim : avec un / final, le lien contiendrait « // ».
+        $baseUrl = rtrim(lire_config('BASE_URL'), '/');
 
         $pdo = require __DIR__ . '/db.php';
         $bloque = false;
@@ -73,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             . $lien . "\n\n"
                             . "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.\n";
 
-                        $envoye = envoyer_mail($email, 'Boggle : réinitialisation du mot de passe', $texte);
+                        $envoye = envoyer_reinitialisation($email, $lien, 'Boggle : réinitialisation du mot de passe', $texte);
 
                         if (!$envoye) {
                             // Ce lien n'est jamais arrivé : on le supprime, sinon la règle des 5 minutes
