@@ -42,7 +42,9 @@ require __DIR__ . '/haut.php';
     </ul>
 
     <h2>Qui les héberge</h2>
-    <p>Le site est hébergé par Render et la base de données par Neon. Pour vous envoyer le courriel de réinitialisation,
+    <p>Le site est hébergé par Render et la base de données par Neon. Ces deux sociétés sont américaines : la région choisie,
+        Francfort, fixe le lieu des serveurs, pas le droit auquel ces sociétés sont soumises.
+        Pour vous envoyer le courriel de réinitialisation,
         votre adresse e-mail et le lien passent par un relais d'envoi (tfressin.fr), qui ne les conserve pas en clair.
         Vos données ne sont transmises à personne d'autre.</p>
     <p>En ligne, ce courriel peut mettre plusieurs minutes à arriver, et se trouver dans vos indésirables.

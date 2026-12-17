@@ -17,6 +17,7 @@ sae-boggle-php/
 ├── .dockerignore           fichiers laissés hors de l'image
 ├── sql/01_structure.sql    tables de la base (à lancer une seule fois)
 ├── sql/migrations.sql      tables, index et colonne propres au site (à lancer après sql/01_structure.sql)
+├── sql/02_droits_application.sql  compte du site et ses droits limités (à lancer après sql/migrations.sql)
 ├── scripts/purge.php       suppression des données échues (ligne de commande, hors du dossier public)
 └── site/                   dossier public
     ├── index.php           page 1 : accueil
@@ -52,6 +53,16 @@ Dans cet ordre, en local comme en ligne :
 1. `sql/01_structure.sql`, **une seule fois**, sur une base vide : ce script supprime puis recrée les tables,
    donc le relancer ferait perdre des données.
 2. `sql/migrations.sql` : ajoute les tables, les index et la colonne propres au site. Ce script peut être relancé sans erreur.
+3. `sql/02_droits_application.sql` : crée le compte `boggle_app`, utilisé par le site à la place du compte propriétaire.
+   Il a seulement `SELECT`, `INSERT`, `UPDATE` et `DELETE` sur `joueur`, `participation`, `reinit_mdp` et `php_tentatives`,
+   plus l'usage des séquences.
+   - Avant de lancer le script, remplacer le mot de passe d'exemple `A_REMPLACER` par un mot de passe long.
+     Ne jamais l'écrire dans le dépôt.
+   - La ligne `GRANT CONNECT ON DATABASE` contient le nom de la base (`neondb` sur Neon) : le remplacer par le nom
+     de la base utilisée (en local, par exemple `sae_boggle`, celui de `config.example.php`).
+   - Ensuite, mettre `boggle_app` dans `DB_USER` et ce mot de passe dans `DB_PASS` (`config.local.php` en local,
+     variables d'environnement sur Render).
+   - Si une table est recréée, elle perd ses droits : relancer les lignes `GRANT` du script, sans la ligne `CREATE ROLE`.
 
 ## Purge des données échues
 
@@ -88,7 +99,8 @@ aucun secret n'est dans le dépôt.
 
 Le site est prévu pour Render (application) et Neon (base PostgreSQL).
 
-1. **Base** : lancer les deux scripts SQL sur la base Neon (voir « Mise en place de la base »).
+1. **Base** : lancer les trois scripts SQL sur la base Neon, dans cet ordre : `01_structure.sql`, `migrations.sql`,
+   `02_droits_application.sql` (voir « Mise en place de la base »).
 2. **Application** : Render construit l'image à partir du `Dockerfile`. Seul le dossier `site/` est copié dans l'image ;
    `config.local.php`, `sql/` et `scripts/` n'y sont pas.
 3. **Variables d'environnement** à définir chez l'hébergeur (rôle de chacune dans « Configuration ») :
@@ -159,6 +171,9 @@ Trois sous-traitants différents :
 - envoi des e-mails en ligne : relais d'envoi fourni pour le projet (tfressin.fr). L'adresse e-mail et le lien
   de réinitialisation y transitent pour envoyer le courriel de réinitialisation ; il ne les conserve pas en clair.
 
+Render et Neon sont deux sociétés américaines : la région Francfort fixe le lieu des serveurs, pas le droit auquel
+ces sociétés sont soumises.
+
 En local, les e-mails de réinitialisation partent par SMTP. En ligne, ils partent par le relais d'envoi fourni pour le projet (tfressin.fr),
 appelé en `https` avec une clé personnelle (variable d'environnement `RELAY_API_KEY`). Il n'écrit qu'aux adresses
 universitaires. Le courriel peut mettre plusieurs minutes à arriver, et être classé dans les indésirables.
@@ -172,16 +187,28 @@ En cas de désaccord, une réclamation peut être adressée à la CNIL.
 Ces informations sont aussi sur la page `donnees_personnelles.php`, liée depuis le pied de page de chaque page,
 et la finalité de l'adresse e-mail est rappelée sous le champ du formulaire d'inscription.
 
+### En cas de violation de données
+
+1. **Couper l'accès concerné** : changer le mot de passe du compte de base (`DB_PASS`) et le sel (`SEL_APPLICATIF`),
+   régénérer la clé du relais (`RELAY_API_KEY`).
+2. **Vérifier les journaux** de l'application et de la base, pour savoir quelles données et quels comptes sont touchés.
+3. **Informer**, si un risque existe pour les personnes : la CNIL dans les 72 heures après la découverte,
+   et les personnes concernées.
+
 ## Protections en place
 
 - **Injection SQL** : toute requête contenant une donnée externe est une requête préparée PDO, préparée réellement
   côté serveur (`ATTR_EMULATE_PREPARES` à false). Les seules requêtes non préparées (`exec()`) n'ont aucune valeur venant du visiteur.
+- **Droits sur la base** : le site se connecte avec `boggle_app`, un compte à droits limités qui ne peut pas modifier la structure
+  (voir « Mise en place de la base », étape 3). Le propriétaire de la base ne sert qu'à lancer les scripts SQL.
 - **Mots de passe** : `password_hash` (bcrypt), 12 caractères minimum, 72 octets maximum.
 - **XSS** : tout affichage passe par `e()` (`htmlspecialchars`, `ENT_QUOTES`, UTF-8) ; Content-Security-Policy restrictive.
 - **CSRF** : jeton aléatoire par session, vérifié avec `hash_equals` sur chaque formulaire, y compris la déconnexion (POST seulement).
 - **Session** : `use_strict_mode`, cookies seuls, cookie HttpOnly, SameSite=Lax, Secure en HTTPS ; nouvel identifiant à la connexion ;
   expiration après 30 minutes d'inactivité.
-- **En-têtes HTTP** : `X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Referrer-Policy`.
+- **En-têtes HTTP** : `X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy` (avec `base-uri 'none'`), `Referrer-Policy`,
+  `Permissions-Policy` (caméra, micro et position refusés), `Cache-Control: no-store` et, en HTTPS seulement,
+  `Strict-Transport-Security` (HSTS, 180 jours, sans sous-domaines ni preload).
 - **Énumération de comptes** : messages identiques à la connexion et à la demande de réinitialisation ;
   `password_verify` sur un hash factice quand le pseudo n'existe pas.
 - **Force brute** : 5 échecs par pseudo ou 20 par IP en 15 minutes (réponse 429) ; 5 demandes de réinitialisation par IP et par heure ;
