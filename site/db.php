@@ -11,6 +11,11 @@ $base        = lire_config_secours('DB_NAME', 'base');
 $utilisateur = lire_config_secours('DB_USER', 'utilisateur');
 $motDePasse  = lire_config_secours('DB_PASS', 'mot_de_passe');
 
+// 5432 est le port par défaut de PostgreSQL : un port vide rendrait la connexion impossible.
+if ($port === '') {
+    $port = '5432';
+}
+
 if ($hote === '' || $base === '') {
     // Sans configuration on ne peut rien faire ; le détail va dans le journal, pas à l'écran.
     error_log('db.php : configuration de la base absente (variables DB_* ou config.local.php).');
