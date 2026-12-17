@@ -18,6 +18,8 @@ require __DIR__ . '/haut.php';
         <li><strong>La récupération du mot de passe</strong> : vous envoyer un lien si vous l'avez oublié.</li>
         <li><strong>La sécurité</strong> : limiter les tentatives de connexion répétées.</li>
     </ul>
+    <p>Base légale pour la gestion de votre compte (connexion et récupération du mot de passe) :
+        exécution du service demandé.</p>
 
     <h2>Les données gardées</h2>
     <ul>
