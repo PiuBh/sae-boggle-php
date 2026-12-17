@@ -21,11 +21,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $jeton = bin2hex(random_bytes(32));
         $jetonHash = empreinte($jeton);
 
+        // BASE_URL vient de la config et pas de $_SERVER['HTTP_HOST'], que le visiteur peut falsifier
+        // pour faire envoyer un lien vers son propre site.
+        $baseUrl = lire_config('BASE_URL');
+
         $pdo = require __DIR__ . '/db.php';
         $bloque = false;
 
         try {
-            if (reinit_bloquee($pdo)) {
+            if ($baseUrl === '') {
+                // Sans adresse du site, le lien serait inutilisable : on n'enregistre rien et on n'envoie rien.
+                error_log('mot_de_passe_oublie.php : BASE_URL absent de la configuration.');
+            } elseif (reinit_bloquee($pdo)) {
                 $bloque = true;
             } else {
                 // Chaque demande compte, que l'adresse existe ou non : sinon le compteur révélerait les comptes.
@@ -59,16 +66,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         );
                         $requete->execute([':id' => $joueur['id_joueur'], ':hash' => $jetonHash]);
 
-                        // BASE_URL vient de la config et pas de $_SERVER['HTTP_HOST'], que le visiteur peut falsifier
-                        // pour faire envoyer un lien vers son propre site.
-                        $lien = lire_config('BASE_URL') . '/reinitialiser.php?jeton=' . $jeton;
+                        $lien = $baseUrl . '/reinitialiser.php?jeton=' . $jeton;
                         $texte = "Bonjour,\n\n"
                             . "Pour choisir un nouveau mot de passe sur Boggle en ligne, ouvrez ce lien "
                             . "(valable 1 heure, une seule fois) :\n"
                             . $lien . "\n\n"
                             . "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.\n";
 
-                        envoyer_mail($email, 'Boggle : réinitialisation du mot de passe', $texte);
+                        $envoye = envoyer_mail($email, 'Boggle : réinitialisation du mot de passe', $texte);
+
+                        if (!$envoye) {
+                            // Ce lien n'est jamais arrivé : on le supprime, sinon la règle des 5 minutes
+                            // empêcherait le joueur de refaire une demande tout de suite.
+                            try {
+                                $requete = $pdo->prepare('DELETE FROM reinit_mdp WHERE jeton_hash = :hash');
+                                $requete->execute([':hash' => $jetonHash]);
+                                error_log('mot_de_passe_oublie.php : courriel non envoyé, lien supprimé.');
+                            } catch (PDOException $e) {
+                                error_log('mot_de_passe_oublie.php : courriel non envoyé, lien non supprimé (erreur SQL).');
+                            }
+                        }
                     }
                 }
             }
@@ -81,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             http_response_code(429);
             $erreurs[] = 'Trop de demandes depuis cette connexion. Réessayez plus tard.';
         } else {
-            // Même message dans tous les cas (compte inconnu, lien récent, envoi raté, erreur SQL) :
+            // Même message dans tous les cas (compte inconnu, lien récent, envoi raté, BASE_URL absent, erreur SQL) :
             // la page ne doit pas révéler quelles adresses ont un compte.
             $message = "Si cette adresse correspond à un compte, un e-mail vient d'être envoyé.";
             $email = '';
