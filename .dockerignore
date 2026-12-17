@@ -1,0 +1,9 @@
+# Identifiants locaux : jamais dans l'image
+site/config.local.php
+# Inutiles au site en ligne
+sql/
+scripts/
+.git/
+.github/
+*.md
+.vscode/

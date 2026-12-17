@@ -1,0 +1,16 @@
+# Image officielle : PHP 8.2 avec le serveur web Apache.
+FROM php:8.2-apache
+
+# libpq-dev sert à compiler le pilote PostgreSQL ; la liste des paquets est effacée pour alléger l'image.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Compile et active le pilote PDO de PostgreSQL, absent de l'image officielle.
+RUN docker-php-ext-install pdo_pgsql
+
+# Désactive le listage des répertoires : un dossier sans index répond 403 au lieu d'afficher ses fichiers.
+RUN a2dismod -f autoindex
+
+# Seul site/ est copié dans le dossier public d'Apache : sql/ et scripts/ restent inaccessibles depuis le web.
+COPY site/ /var/www/html/
