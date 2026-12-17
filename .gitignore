@@ -1,0 +1,7 @@
+# Secrets locaux (identifiants de la base) : ne jamais les suivre avec Git
+site/config.local.php
+# Fichiers temporaires
+*.log
+*.tmp
+*.bak
+*~
