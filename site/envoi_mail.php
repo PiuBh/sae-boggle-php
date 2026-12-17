@@ -1,5 +1,5 @@
 <?php
-// Envoi d'e-mails par SMTP avec PHPMailer, copié dans lib/phpmailer (pas de Composer).
+// Envoi d'e-mails : par SMTP avec PHPMailer, copié dans lib/phpmailer (pas de Composer), ou par un relais HTTPS.
 use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
@@ -50,4 +50,59 @@ function envoyer_mail($destinataire, $sujet, $texte)
         error_log('envoi_mail.php : envoi impossible : ' . $detail);
         return false;
     }
+}
+
+// Renvoie true si le relais a accepté la demande (code 202), false sinon.
+// Le sujet, le texte et l'expéditeur sont fixés par le relais : on n'envoie que l'adresse et le lien.
+function envoyer_par_relais(string $destinataire, string $lien): bool
+{
+    // Sans JSON_UNESCAPED_SLASHES, chaque / du lien serait écrit \/.
+    $corps = json_encode([
+        'type' => 'password_reset',
+        'to'   => $destinataire,
+        'link' => $lien,
+    ], JSON_UNESCAPED_SLASHES);
+
+    $curl = curl_init('https://tfressin.fr/elearning/api/v1/send');
+    curl_setopt_array($curl, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $corps,
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . lire_config('RELAY_API_KEY'),
+            'Content-Type: application/json',
+        ],
+        // Sans cette option, curl_exec afficherait la réponse du relais dans la page.
+        CURLOPT_RETURNTRANSFER => true,
+        // Sans limite, un relais qui ne répond pas bloquerait la page.
+        CURLOPT_TIMEOUT        => 10,
+    ]);
+    $reponse = curl_exec($curl);
+    // Le code vaut 0 si le relais n'a pas pu être joint.
+    $code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    curl_close($curl);
+
+    if ($code === 202) {
+        return true;
+    }
+
+    // Le journal ne reçoit ni la clé, ni l'adresse, ni le lien : seulement le code et le mot d'erreur du relais.
+    $detail = 'Relais : code ' . $code;
+    $donnees = json_decode((string) $reponse, true);
+    $erreur = $donnees['error'] ?? '';
+    // On n'accepte qu'un mot simple : un texte libre pourrait citer l'adresse ou ajouter de fausses lignes au journal.
+    if (is_string($erreur) && preg_match('/^[a-z0-9_]{1,50}\z/i', $erreur)) {
+        $detail .= ' (' . $erreur . ')';
+    }
+    error_log($detail);
+    return false;
+}
+
+// Relais en ligne, car l'hébergeur bloque les ports SMTP ; SMTP en local, car le relais refuse un lien vers localhost.
+// C'est la présence de la clé du relais qui fait le choix.
+function envoyer_reinitialisation(string $email, string $lien, string $sujet, string $texte): bool
+{
+    if (lire_config('RELAY_API_KEY') !== '') {
+        return envoyer_par_relais($email, $lien);
+    }
+    return envoyer_mail($email, $sujet, $texte);
 }

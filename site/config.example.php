@@ -20,6 +20,8 @@ return [
     'SMTP_PASS'       => 'a_remplacer',
     // Beaucoup de serveurs SMTP refusent un expéditeur différent du compte utilisé.
     'MAIL_EXPEDITEUR' => 'prenom.nom@exemple.fr',
+    // Clé du relais d'envoi : vide en local (envoi par SMTP) ; en ligne, elle vient de la variable d'environnement du même nom.
+    'RELAY_API_KEY'   => '',
 
     // Adresse du site, sans / final : sert à construire le lien envoyé par e-mail.
     'BASE_URL'        => 'http://localhost:8000',
