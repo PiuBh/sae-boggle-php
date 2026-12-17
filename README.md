@@ -1,0 +1,169 @@
+# Boggle en ligne : site web
+
+Mini-site sécurisé, porte d'entrée du futur jeu de Boggle en ligne : création de compte, connexion,
+déconnexion, récupération du mot de passe par e-mail, et une page « Mes parties » (fictive pour l'instant)
+réservée aux joueurs connectés.
+
+SAE du semestre 3, BUT Informatique, IUT Gustave Eiffel. Auteur : Piyush Bhatt.
+
+PHP 8.2 sans framework, PostgreSQL via PDO.
+
+## Organisation
+
+```
+PHP/
+├── README.md
+├── sql/migrations.sql      tables, index et colonne propres au site (à lancer après sql/01_structure.sql)
+├── scripts/purge.php       suppression des données échues (ligne de commande, hors du dossier public)
+└── site/                   dossier public
+    ├── index.php           page 1 : accueil
+    ├── inscription.php, connexion.php, deconnexion.php
+    ├── mot_de_passe_oublie.php, reinitialiser.php
+    ├── espace.php          page 2 : mes parties (protégée)
+    ├── nouvelle_partie.php page provisoire (protégée)
+    ├── donnees_personnelles.php  information RGPD, liée depuis le pied de page
+    ├── session.php         réglages de session et en-têtes, inclus en tête de chaque page
+    ├── fonctions.php       fonctions communes (échappement, CSRF, configuration...)
+    ├── verrouillage.php    limitation des tentatives
+    ├── envoi_mail.php      envoi d'e-mails avec PHPMailer
+    ├── db.php              connexion PDO
+    ├── haut.php, bas.php   gabarit commun
+    ├── assets/style.css
+    ├── lib/phpmailer/      PHPMailer 7.5.0 (licence LGPL 2.1, voir lib/phpmailer/LICENSE)
+    └── config.example.php  modèle de configuration, sans secret
+```
+
+## Installation locale
+
+1. PHP 8.2 avec les extensions `pdo_pgsql`, `openssl` et `mbstring` (XAMPP convient).
+2. PostgreSQL : créer la base avec le script `sql/01_structure.sql`,
+   puis exécuter `PHP/sql/migrations.sql`. Ce script peut être relancé sans erreur.
+3. Copier `site/config.example.php` en `site/config.local.php` (ignoré par Git) et le remplir.
+   Pour la clé `SEL_APPLICATIF` : `php -r "echo bin2hex(random_bytes(32));"`.
+   Le mot de passe SMTP est plutôt à mettre dans une variable d'environnement du poste.
+4. Depuis le dossier `PHP/` : `php -S localhost:8000 -t site`, puis ouvrir http://localhost:8000.
+
+## Purge des données échues
+
+Depuis le dossier `PHP/` :
+
+```
+php scripts/purge.php
+```
+
+Le script supprime les comptes sans connexion depuis 12 mois (avec leurs participations et leurs liens
+de réinitialisation), les liens de réinitialisation expirés et les tentatives de plus d'une heure.
+Il n'affiche que des nombres de lignes, jamais un pseudo ni une adresse.
+
+Sur un hébergement gratuit, aucune tâche planifiée n'est garantie : le script se lance à la main,
+ou par une tâche planifiée si l'hébergeur le permet (voir « Limites connues »).
+
+## Configuration
+
+Chaque valeur est lue d'abord dans une variable d'environnement (une variable vide compte comme absente),
+puis dans `config.local.php`. En ligne, tout passe par les variables d'environnement de l'hébergeur ;
+aucun secret n'est dans le dépôt.
+
+| Nom | Rôle |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Connexion PostgreSQL |
+| `DB_SSLMODE` | Facultatif ; `require` pour une base Neon |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Serveur d'envoi des e-mails (port 465 : SSL/TLS, sinon STARTTLS) |
+| `MAIL_EXPEDITEUR` | Adresse d'expédition |
+| `BASE_URL` | Adresse du site, sans `/` final, pour construire le lien de réinitialisation |
+| `SEL_APPLICATIF` | Clé secrète des empreintes HMAC (jetons, tentatives) |
+
+## Données personnelles
+
+### Traitements
+
+| Traitement | Finalité | Base légale | Durée de conservation |
+| --- | --- | --- | --- |
+| Comptes joueurs | Permettre la connexion et l'accès à l'espace joueur | Exécution du service demandé | 12 mois après la dernière connexion |
+| Réinitialisation du mot de passe | Permettre de récupérer son compte | Exécution du service demandé | 1 heure (validité du lien) |
+| Limitation des tentatives | Sécurité, protection contre la force brute | Intérêt légitime | 1 heure |
+| Journaux d'accès du serveur | Sécurité, diagnostic | Intérêt légitime | Durée fixée par l'hébergeur (voir ses conditions) |
+
+### Données collectées et justification
+
+- `pseudo` : identifiant de connexion et nom affiché dans le jeu.
+- `email` : envoi du lien de réinitialisation du mot de passe. Jamais affiché aux autres joueurs, jamais écrit dans les journaux.
+- `mot_de_passe_hash` : authentification. Haché avec `password_hash()` (bcrypt), jamais réversible.
+- `cree_le` : date de création du compte.
+- `derniere_connexion` : point de départ des 12 mois de conservation.
+- `reinit_mdp.jeton_hash` : empreinte HMAC du jeton envoyé par e-mail, avec ses dates de création, d'expiration et d'utilisation.
+- `php_tentatives.cle_hash` : empreinte HMAC du pseudo ou de l'adresse IP, avec sa date.
+- Cookie de session : traceur d'authentification, nécessaire au service, donc exempté de consentement.
+
+Les colonnes `coordonnees` et `image_ref` de la table `joueur` ne sont pas remplies par ce site.
+
+### Données volontairement NON collectées
+
+Nom, prénom, date de naissance, téléphone, adresse postale, adresse IP en clair :
+aucune fonctionnalité du site n'en dépend. Aucun cookie publicitaire ni de mesure d'audience.
+
+### Durées de conservation et leur application
+
+- **Compte** : 12 mois après la dernière connexion, appliqué par `scripts/purge.php` (voir « Purge des données échues »).
+- **Liens de réinitialisation** : valables 1 heure. Les liens expirés sont supprimés à chaque demande de réinitialisation
+  qui n'est pas bloquée par la limite de 5 demandes par heure (réponse 429), et par `scripts/purge.php`.
+- **Tentatives** : 1 heure. Purgées à chaque contrôle (connexion ou demande de réinitialisation non bloquée),
+  et par `scripts/purge.php`.
+- **Journaux d'accès** : durée fixée par l'hébergeur, voir ses conditions. Le site n'y écrit aucun mot de passe,
+  jeton ni adresse e-mail ; le serveur web, lui, y note les adresses demandées (voir « Limites connues »).
+
+### Hébergement
+
+Deux sous-traitants différents :
+- application PHP : Render, région A_COMPLETER_PAR_ART ;
+- base PostgreSQL : Neon, région A_COMPLETER_PAR_ART.
+
+Les e-mails de réinitialisation passent par un service d'envoi (serveur SMTP en local, API d'envoi en ligne).
+Durée de conservation des journaux de ces services : voir les conditions de chaque hébergeur.
+
+### Droits des personnes
+
+Toute demande d'accès, de rectification, d'effacement ou d'opposition est à adresser à A_COMPLETER_PAR_ART.
+En cas de désaccord, une réclamation peut être adressée à la CNIL.
+Ces informations sont aussi sur la page `donnees_personnelles.php`, liée depuis le pied de page de chaque page,
+et la finalité de l'adresse e-mail est rappelée sous le champ du formulaire d'inscription.
+
+## Protections en place
+
+- **Injection SQL** : toute requête contenant une donnée externe est une requête préparée PDO, préparée réellement
+  côté serveur (`ATTR_EMULATE_PREPARES` à false). Les seules requêtes non préparées (`exec()`) n'ont aucune valeur venant du visiteur.
+- **Mots de passe** : `password_hash` (bcrypt), 12 caractères minimum, 72 octets maximum.
+- **XSS** : tout affichage passe par `e()` (`htmlspecialchars`, `ENT_QUOTES`, UTF-8) ; Content-Security-Policy restrictive.
+- **CSRF** : jeton aléatoire par session, vérifié avec `hash_equals` sur chaque formulaire, y compris la déconnexion (POST seulement).
+- **Session** : `use_strict_mode`, cookies seuls, cookie HttpOnly, SameSite=Lax, Secure en HTTPS ; nouvel identifiant à la connexion ;
+  expiration après 30 minutes d'inactivité.
+- **En-têtes HTTP** : `X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Referrer-Policy`.
+- **Énumération de comptes** : messages identiques à la connexion et à la demande de réinitialisation ;
+  `password_verify` sur un hash factice quand le pseudo n'existe pas.
+- **Force brute** : 5 échecs par pseudo ou 20 par IP en 15 minutes (réponse 429) ; 5 demandes de réinitialisation par IP et par heure ;
+  au plus un e-mail de réinitialisation toutes les 5 minutes par compte. Une réinitialisation réussie remet à zéro les échecs du pseudo.
+- **Réinitialisation** : jeton de 256 bits, seule son empreinte HMAC est en base, valable 1 heure, consommé une seule fois
+  par une requête atomique.
+- **Erreurs** : `display_errors` désactivé, détail dans `error_log` uniquement, message neutre à l'écran.
+- **Entrées** : un champ reçu sous forme de tableau est traité comme vide. Le pseudo est filtré par liste blanche à l'inscription
+  (à la connexion, seule sa longueur est vérifiée) ; le jeton de réinitialisation est filtré par liste blanche.
+
+## Limites connues
+
+- **Énumération d'e-mails à l'inscription** : avec un pseudo neuf, le message « déjà utilisé » indique que l'adresse est inscrite.
+  Une vraie correction demande une confirmation de l'adresse par e-mail.
+- **Temps de réponse de la réinitialisation** : quand le compte existe, l'envoi SMTP rallonge la réponse d'une à quelques secondes.
+- **Jeton dans les journaux d'accès** : le lien contient le jeton, que le serveur web note dans son journal d'accès
+  (lien à usage unique, valable 1 heure).
+- **Sessions ouvertes** : après une réinitialisation, les sessions déjà ouvertes sur d'autres appareils ne sont pas fermées.
+- **Compteur par IP derrière un proxy** : le site n'utilise que `REMOTE_ADDR` (X-Forwarded-For est falsifiable). Derrière le proxy
+  de Render, cette adresse est celle du proxy : le compteur par IP devient commun à tous les visiteurs, et 20 échecs bloqueraient
+  la connexion de tout le monde pendant 15 minutes.
+- **Blocage d'un compte par un tiers** : 5 échecs sur un pseudo le bloquent 15 minutes, même pour son vrai propriétaire.
+- **Envoi des e-mails en ligne** : Render bloque les ports SMTP ; l'envoi par une API HTTP n'est pas encore branché.
+- **Purge des comptes** : `scripts/purge.php` n'est pas lancé automatiquement ; sur l'hébergement gratuit, il faut le lancer
+  à la main (ou par une tâche planifiée si l'hébergeur le permet). Les purges intégrées au site n'ont lieu qu'à l'occasion
+  d'une connexion ou d'une demande de réinitialisation.
+- **Suppression de compte** : pas de bouton dans le site ; le droit à l'effacement passe par le contact ci-dessus.
+- **Données de jeu** : le JSONB `partie.donnees` garde l'`id_joueur` d'un compte supprimé. Ce numéro n'est plus
+  rattaché à personne (une colonne identity ne réutilise jamais un numéro), mais il n'est pas effacé par `scripts/purge.php`.
