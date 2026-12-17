@@ -9,6 +9,9 @@ ini_set('display_errors', '0');
 ini_set('session.use_strict_mode', '1');
 // L'identifiant de session ne passe jamais dans l'URL, où il pourrait fuiter.
 ini_set('session.use_only_cookies', '1');
+// 1800 secondes = les 30 minutes d'inactivité contrôlées plus bas : avec la valeur par défaut (24 minutes),
+// PHP pourrait effacer la session avant.
+ini_set('session.gc_maxlifetime', '1800');
 
 // Sur Render, PHP reçoit la requête en HTTP depuis le proxy : X-Forwarded-Proto dit si le visiteur est en HTTPS.
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
