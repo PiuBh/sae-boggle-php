@@ -11,8 +11,11 @@ PHP 8.2 sans framework, PostgreSQL via PDO.
 ## Organisation
 
 ```
-PHP/
+sae-boggle-php/
 ├── README.md
+├── Dockerfile              image PHP 8.2 et Apache pour la mise en ligne
+├── .dockerignore           fichiers laissés hors de l'image
+├── sql/01_structure.sql    tables de la base (à lancer une seule fois)
 ├── sql/migrations.sql      tables, index et colonne propres au site (à lancer après sql/01_structure.sql)
 ├── scripts/purge.php       suppression des données échues (ligne de commande, hors du dossier public)
 └── site/                   dossier public
@@ -36,16 +39,23 @@ PHP/
 ## Installation locale
 
 1. PHP 8.2 avec les extensions `pdo_pgsql`, `openssl` et `mbstring` (XAMPP convient).
-2. PostgreSQL : créer la base avec le script `sql/01_structure.sql`,
-   puis exécuter `PHP/sql/migrations.sql`. Ce script peut être relancé sans erreur.
+2. PostgreSQL : créer une base vide, puis suivre « Mise en place de la base » ci-dessous.
 3. Copier `site/config.example.php` en `site/config.local.php` (ignoré par Git) et le remplir.
    Pour la clé `SEL_APPLICATIF` : `php -r "echo bin2hex(random_bytes(32));"`.
    Le mot de passe SMTP est plutôt à mettre dans une variable d'environnement du poste.
-4. Depuis le dossier `PHP/` : `php -S localhost:8000 -t site`, puis ouvrir http://localhost:8000.
+4. Depuis la racine du dépôt : `php -S localhost:8000 -t site`, puis ouvrir http://localhost:8000.
+
+## Mise en place de la base
+
+Dans cet ordre, en local comme en ligne :
+
+1. `sql/01_structure.sql`, **une seule fois**, sur une base vide : ce script supprime puis recrée les tables,
+   donc le relancer ferait perdre des données.
+2. `sql/migrations.sql` : ajoute les tables, les index et la colonne propres au site. Ce script peut être relancé sans erreur.
 
 ## Purge des données échues
 
-Depuis le dossier `PHP/` :
+Depuis la racine du dépôt :
 
 ```
 php scripts/purge.php
@@ -66,12 +76,38 @@ aucun secret n'est dans le dépôt.
 
 | Nom | Rôle |
 |---|---|
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Connexion PostgreSQL |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Connexion PostgreSQL (`DB_PORT` vide : 5432) |
 | `DB_SSLMODE` | Facultatif ; `require` pour une base Neon |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Serveur d'envoi des e-mails (port 465 : SSL/TLS, sinon STARTTLS) |
 | `MAIL_EXPEDITEUR` | Adresse d'expédition |
 | `BASE_URL` | Adresse du site, sans `/` final, pour construire le lien de réinitialisation |
 | `SEL_APPLICATIF` | Clé secrète des empreintes HMAC (jetons, tentatives) |
+
+## Déploiement
+
+Le site est prévu pour Render (application) et Neon (base PostgreSQL).
+
+1. **Base** : lancer les deux scripts SQL sur la base Neon (voir « Mise en place de la base »).
+2. **Application** : Render construit l'image à partir du `Dockerfile`. Seul le dossier `site/` est copié dans l'image ;
+   `config.local.php`, `sql/` et `scripts/` n'y sont pas.
+3. **Variables d'environnement** à définir chez l'hébergeur (rôle de chacune dans « Configuration ») :
+   - base : `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_SSLMODE` ;
+   - site : `BASE_URL`, `SEL_APPLICATIF` ;
+   - e-mails : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_EXPEDITEUR`.
+4. **Purge** : le plan gratuit de Render n'a pas de tâche planifiée. Deux possibilités :
+   - depuis un poste, définir dans le terminal les variables `DB_*` de la base en ligne, puis lancer `php scripts/purge.php`
+     (sans ces variables, le script agit sur la base de `config.local.php`) ;
+   - exécuter les requêtes équivalentes sur la base :
+
+```sql
+BEGIN;
+DELETE FROM participation WHERE id_joueur IN (
+    SELECT id_joueur FROM joueur WHERE derniere_connexion < now() - interval '12 months');
+DELETE FROM joueur WHERE derniere_connexion < now() - interval '12 months';
+COMMIT;
+DELETE FROM reinit_mdp WHERE expire_le < now();
+DELETE FROM php_tentatives WHERE cree_le < now() - interval '1 hour';
+```
 
 ## Données personnelles
 
@@ -89,13 +125,13 @@ aucun secret n'est dans le dépôt.
 - `pseudo` : identifiant de connexion et nom affiché dans le jeu.
 - `email` : envoi du lien de réinitialisation du mot de passe. Jamais affiché aux autres joueurs, jamais écrit dans les journaux.
 - `mot_de_passe_hash` : authentification. Haché avec `password_hash()` (bcrypt), jamais réversible.
-- `cree_le` : date de création du compte.
 - `derniere_connexion` : point de départ des 12 mois de conservation.
 - `reinit_mdp.jeton_hash` : empreinte HMAC du jeton envoyé par e-mail, avec ses dates de création, d'expiration et d'utilisation.
 - `php_tentatives.cle_hash` : empreinte HMAC du pseudo ou de l'adresse IP, avec sa date.
 - Cookie de session : traceur d'authentification, nécessaire au service, donc exempté de consentement.
 
 Les colonnes `coordonnees` et `image_ref` de la table `joueur` ne sont pas remplies par ce site.
+La colonne `cree_le` de la table `joueur` n'est pas utilisée par ce site : la base y met elle-même la date de création du compte.
 
 ### Données volontairement NON collectées
 

@@ -3,7 +3,7 @@
 // - compte : 12 mois après la dernière connexion ;
 // - lien de réinitialisation : dès qu'il a expiré (1 heure après sa création) ;
 // - tentatives de connexion et de réinitialisation : 1 heure.
-// À lancer depuis le dossier PHP/ : php scripts/purge.php
+// À lancer depuis la racine du dépôt : php scripts/purge.php
 // Ce fichier est hors du dossier site/ : le serveur web ne le sert pas.
 
 $pdo = require __DIR__ . '/../site/db.php';
