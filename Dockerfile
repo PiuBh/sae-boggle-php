@@ -14,3 +14,5 @@ RUN a2dismod -f autoindex
 
 # Seul site/ est copié dans le dossier public d'Apache : sql/ et scripts/ restent inaccessibles depuis le web.
 COPY site/ /var/www/html/
+# Masque la version de PHP dans l'en-tete X-Powered-By.
+RUN echo "expose_php = Off" > /usr/local/etc/php/conf.d/expose.ini
