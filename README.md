@@ -28,7 +28,7 @@ sae-boggle-php/
     ├── session.php         réglages de session et en-têtes, inclus en tête de chaque page
     ├── fonctions.php       fonctions communes (échappement, CSRF, configuration...)
     ├── verrouillage.php    limitation des tentatives
-    ├── envoi_mail.php      envoi d'e-mails avec PHPMailer
+    ├── envoi_mail.php      envoi d'e-mails (SMTP avec PHPMailer en local, relais HTTPS en ligne)
     ├── db.php              connexion PDO
     ├── haut.php, bas.php   gabarit commun
     ├── assets/style.css
@@ -79,7 +79,8 @@ aucun secret n'est dans le dépôt.
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Connexion PostgreSQL (`DB_PORT` vide : 5432) |
 | `DB_SSLMODE` | Facultatif ; `require` pour une base Neon |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Serveur d'envoi des e-mails (port 465 : SSL/TLS, sinon STARTTLS) |
-| `MAIL_EXPEDITEUR` | Adresse d'expédition |
+| `MAIL_EXPEDITEUR` | Adresse d'expédition (envoi par SMTP) |
+| `RELAY_API_KEY` | Clé personnelle du relais d'envoi. Vide : envoi par SMTP ; remplie : envoi par le relais |
 | `BASE_URL` | Adresse du site, sans `/` final, pour construire le lien de réinitialisation |
 | `SEL_APPLICATIF` | Clé secrète des empreintes HMAC (jetons, tentatives) |
 
@@ -93,7 +94,7 @@ Le site est prévu pour Render (application) et Neon (base PostgreSQL).
 3. **Variables d'environnement** à définir chez l'hébergeur (rôle de chacune dans « Configuration ») :
    - base : `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_SSLMODE` ;
    - site : `BASE_URL`, `SEL_APPLICATIF` ;
-   - e-mails : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_EXPEDITEUR`.
+   - e-mails : `RELAY_API_KEY` (`SMTP_*` et `MAIL_EXPEDITEUR` ne servent qu'à l'envoi local).
 4. **Purge** : le plan gratuit de Render n'a pas de tâche planifiée. Deux possibilités :
    - depuis un poste, définir dans le terminal les variables `DB_*` de la base en ligne, puis lancer `php scripts/purge.php`
      (sans ces variables, le script agit sur la base de `config.local.php`) ;
@@ -154,7 +155,9 @@ Deux sous-traitants différents :
 - application PHP : Render, région A_COMPLETER_PAR_ART ;
 - base PostgreSQL : Neon, région A_COMPLETER_PAR_ART.
 
-Les e-mails de réinitialisation passent par un service d'envoi (serveur SMTP en local, API d'envoi en ligne).
+En local, les e-mails de réinitialisation partent par SMTP. En ligne, ils partent par le relais d'envoi de l'université
+(adresse en `https`, clé personnelle dans la variable d'environnement `RELAY_API_KEY`), qui n'écrit qu'aux adresses
+universitaires. Les clés du relais expirent le 15 janvier 2027.
 Durée de conservation des journaux de ces services : voir les conditions de chaque hébergeur.
 
 ### Droits des personnes
@@ -188,7 +191,7 @@ et la finalité de l'adresse e-mail est rappelée sous le champ du formulaire d'
 
 - **Énumération d'e-mails à l'inscription** : avec un pseudo neuf, le message « déjà utilisé » indique que l'adresse est inscrite.
   Une vraie correction demande une confirmation de l'adresse par e-mail.
-- **Temps de réponse de la réinitialisation** : quand le compte existe, l'envoi SMTP rallonge la réponse d'une à quelques secondes.
+- **Temps de réponse de la réinitialisation** : quand le compte existe, l'envoi de l'e-mail rallonge la réponse d'une à quelques secondes.
 - **Jeton dans les journaux d'accès** : le lien contient le jeton, que le serveur web note dans son journal d'accès
   (lien à usage unique, valable 1 heure).
 - **Sessions ouvertes** : après une réinitialisation, les sessions déjà ouvertes sur d'autres appareils ne sont pas fermées.
@@ -196,7 +199,6 @@ et la finalité de l'adresse e-mail est rappelée sous le champ du formulaire d'
   de Render, cette adresse est celle du proxy : le compteur par IP devient commun à tous les visiteurs, et 20 échecs bloqueraient
   la connexion de tout le monde pendant 15 minutes.
 - **Blocage d'un compte par un tiers** : 5 échecs sur un pseudo le bloquent 15 minutes, même pour son vrai propriétaire.
-- **Envoi des e-mails en ligne** : Render bloque les ports SMTP ; l'envoi par une API HTTP n'est pas encore branché.
 - **Purge des comptes** : `scripts/purge.php` n'est pas lancé automatiquement ; sur l'hébergement gratuit, il faut le lancer
   à la main (ou par une tâche planifiée si l'hébergeur le permet). Les purges intégrées au site n'ont lieu qu'à l'occasion
   d'une connexion ou d'une demande de réinitialisation.
