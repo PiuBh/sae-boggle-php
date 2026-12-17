@@ -60,9 +60,24 @@ function envoyer_en_tetes_securite()
     // Interdit d'afficher le site dans un cadre d'un autre site (clickjacking).
     header('X-Frame-Options: DENY');
     // Seules nos propres ressources sont chargées : un script injecté venant d'ailleurs est bloqué.
-    header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; form-action 'self'");
+    // base-uri : une balise <base> injectée ne peut pas détourner les liens relatifs vers un autre site.
+    header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
     // L'adresse de la page (qui contiendra un jeton de réinitialisation) n'est pas transmise aux autres sites.
     header('Referrer-Policy: no-referrer');
+    // Le site n'utilise ni caméra, ni micro, ni position : un script injecté ne pourra pas les demander.
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    // Les pages contiennent des formulaires, et celle de réinitialisation a un jeton dans son adresse :
+    // ni le navigateur ni un proxy ne doit en garder une copie.
+    header('Cache-Control: no-store');
+
+    // Même test que dans session.php : derrière le proxy de Render, seul X-Forwarded-Proto indique le HTTPS.
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    if ($https) {
+        // Pendant 180 jours, le navigateur n'ouvre plus le site qu'en HTTPS. Pas en local, où le site est en HTTP.
+        // Sans includeSubDomains ni preload : onrender.com est partagé avec d'autres sites, on ne décide que pour le nôtre.
+        header('Strict-Transport-Security: max-age=15552000');
+    }
 }
 
 // Renvoie '' si le mot de passe est accepté, sinon le message d'erreur à afficher.
