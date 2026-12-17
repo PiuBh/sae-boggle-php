@@ -42,12 +42,15 @@ require __DIR__ . '/haut.php';
     </ul>
 
     <h2>Qui les héberge</h2>
-    <p>Le site est hébergé par Render et la base de données par Neon. Pour vous envoyer le lien de réinitialisation,
-        votre adresse e-mail passe par un service d'envoi de courriels. Vos données ne sont transmises à personne d'autre.</p>
+    <p>Le site est hébergé par Render et la base de données par Neon. Pour vous envoyer le courriel de réinitialisation,
+        votre adresse e-mail et le lien passent par un relais d'envoi (tfressin.fr), qui ne les conserve pas en clair.
+        Vos données ne sont transmises à personne d'autre.</p>
+    <p>En ligne, ce courriel peut mettre plusieurs minutes à arriver, et se trouver dans vos indésirables.
+        Seules les adresses universitaires reçoivent des courriels.</p>
 
     <h2>Vos droits</h2>
     <p>Vous pouvez demander à consulter, corriger ou supprimer vos données, ou vous opposer à leur utilisation,
-        en écrivant à : A_COMPLETER_PAR_ART.</p>
+        en écrivant à : piyush.bhatt@edu.univ-eiffel.fr.</p>
     <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL.</p>
 </div>
 <?php require __DIR__ . '/bas.php'; ?>

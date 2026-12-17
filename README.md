@@ -92,7 +92,9 @@ Le site est prévu pour Render (application) et Neon (base PostgreSQL).
 2. **Application** : Render construit l'image à partir du `Dockerfile`. Seul le dossier `site/` est copié dans l'image ;
    `config.local.php`, `sql/` et `scripts/` n'y sont pas.
 3. **Variables d'environnement** à définir chez l'hébergeur (rôle de chacune dans « Configuration ») :
-   - base : `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_SSLMODE` ;
+   - base : `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_SSLMODE`.
+     `DB_HOST` doit être l'hôte direct de Neon, sans `-pooler` dans le nom : la transaction de réinitialisation
+     du mot de passe a échoué derrière le pooler de connexions, et fonctionne en connexion directe ;
    - site : `BASE_URL`, `SEL_APPLICATIF` ;
    - e-mails : `RELAY_API_KEY` (`SMTP_*` et `MAIL_EXPEDITEUR` ne servent qu'à l'envoi local).
 4. **Purge** : le plan gratuit de Render n'a pas de tâche planifiée. Deux possibilités :
@@ -151,18 +153,21 @@ aucune fonctionnalité du site n'en dépend. Aucun cookie publicitaire ni de mes
 
 ### Hébergement
 
-Deux sous-traitants différents :
-- application PHP : Render, région A_COMPLETER_PAR_ART ;
-- base PostgreSQL : Neon, région A_COMPLETER_PAR_ART.
+Trois sous-traitants différents :
+- application PHP : Render, région Francfort (EU Central) ;
+- base PostgreSQL : Neon, région AWS Europe Central 1 (Francfort) ;
+- envoi des e-mails en ligne : relais d'envoi fourni pour le projet (tfressin.fr). L'adresse e-mail et le lien
+  de réinitialisation y transitent pour envoyer le courriel de réinitialisation ; il ne les conserve pas en clair.
 
-En local, les e-mails de réinitialisation partent par SMTP. En ligne, ils partent par le relais d'envoi de l'université
-(adresse en `https`, clé personnelle dans la variable d'environnement `RELAY_API_KEY`), qui n'écrit qu'aux adresses
-universitaires. Les clés du relais expirent le 15 janvier 2027.
+En local, les e-mails de réinitialisation partent par SMTP. En ligne, ils partent par le relais d'envoi fourni pour le projet (tfressin.fr),
+appelé en `https` avec une clé personnelle (variable d'environnement `RELAY_API_KEY`). Il n'écrit qu'aux adresses
+universitaires. Le courriel peut mettre plusieurs minutes à arriver, et être classé dans les indésirables.
+Les clés du relais expirent le 15 janvier 2027.
 Durée de conservation des journaux de ces services : voir les conditions de chaque hébergeur.
 
 ### Droits des personnes
 
-Toute demande d'accès, de rectification, d'effacement ou d'opposition est à adresser à A_COMPLETER_PAR_ART.
+Toute demande d'accès, de rectification, d'effacement ou d'opposition est à adresser à piyush.bhatt@edu.univ-eiffel.fr.
 En cas de désaccord, une réclamation peut être adressée à la CNIL.
 Ces informations sont aussi sur la page `donnees_personnelles.php`, liée depuis le pied de page de chaque page,
 et la finalité de l'adresse e-mail est rappelée sous le champ du formulaire d'inscription.
@@ -192,6 +197,7 @@ et la finalité de l'adresse e-mail est rappelée sous le champ du formulaire d'
 - **Énumération d'e-mails à l'inscription** : avec un pseudo neuf, le message « déjà utilisé » indique que l'adresse est inscrite.
   Une vraie correction demande une confirmation de l'adresse par e-mail.
 - **Temps de réponse de la réinitialisation** : quand le compte existe, l'envoi de l'e-mail rallonge la réponse d'une à quelques secondes.
+- **Arrivée du courriel de réinitialisation** : en ligne, il peut mettre plusieurs minutes à arriver et être classé dans les indésirables.
 - **Jeton dans les journaux d'accès** : le lien contient le jeton, que le serveur web note dans son journal d'accès
   (lien à usage unique, valable 1 heure).
 - **Sessions ouvertes** : après une réinitialisation, les sessions déjà ouvertes sur d'autres appareils ne sont pas fermées.
