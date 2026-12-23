@@ -107,7 +107,7 @@ require __DIR__ . '/haut.php';
         <span class="aide" id="email-finalite">Votre adresse sert uniquement à créer votre compte et à récupérer votre mot de passe.</span>
     </p>
     <p>
-        <label for="mot_de_passe">Mot de passe (12 caractères minimum)</label>
+        <label for="mot_de_passe">Mot de passe (12 caractères minimum, avec une lettre et un chiffre)</label>
         <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" required>
     </p>
     <p>

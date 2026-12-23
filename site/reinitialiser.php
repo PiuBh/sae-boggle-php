@@ -114,7 +114,7 @@ require __DIR__ . '/haut.php';
         <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
         <input type="hidden" name="jeton" value="<?= e($jeton) ?>">
         <p>
-            <label for="mot_de_passe">Nouveau mot de passe (12 caractères minimum)</label>
+            <label for="mot_de_passe">Nouveau mot de passe (12 caractères minimum, avec une lettre et un chiffre)</label>
             <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" required>
         </p>
         <p>

@@ -90,6 +90,10 @@ function erreur_mot_de_passe($mdp, $confirmation)
     if (mb_strlen($mdp, 'UTF-8') < 12) {
         return 'Le mot de passe doit faire au moins 12 caractères.';
     }
+    // Une lettre et un chiffre : 12 chiffres seuls seraient trop faciles à deviner.
+    if (!preg_match('/[A-Za-z]/', $mdp) || !preg_match('/[0-9]/', $mdp)) {
+        return 'Le mot de passe doit contenir au moins une lettre et un chiffre.';
+    }
     // bcrypt ignore ce qui dépasse 72 octets : on refuse plutôt que de tronquer sans le dire.
     if (strlen($mdp) > 72) {
         return 'Le mot de passe est trop long (72 octets maximum).';

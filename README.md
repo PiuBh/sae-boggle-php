@@ -201,7 +201,7 @@ et la finalité de l'adresse e-mail est rappelée sous le champ du formulaire d'
   côté serveur (`ATTR_EMULATE_PREPARES` à false). Les seules requêtes non préparées (`exec()`) n'ont aucune valeur venant du visiteur.
 - **Droits sur la base** : le site se connecte avec `boggle_app`, un compte à droits limités qui ne peut pas modifier la structure
   (voir « Mise en place de la base », étape 3). Le propriétaire de la base ne sert qu'à lancer les scripts SQL.
-- **Mots de passe** : `password_hash` (bcrypt), 12 caractères minimum, 72 octets maximum.
+- **Mots de passe** : `password_hash` (bcrypt), 12 caractères minimum avec au moins une lettre et un chiffre, 72 octets maximum.
 - **XSS** : tout affichage passe par `e()` (`htmlspecialchars`, `ENT_QUOTES`, UTF-8) ; Content-Security-Policy restrictive.
 - **CSRF** : jeton aléatoire par session, vérifié avec `hash_equals` sur chaque formulaire, y compris la déconnexion (POST seulement).
 - **Session** : `use_strict_mode`, cookies seuls, cookie HttpOnly, SameSite=Lax, Secure en HTTPS ; nouvel identifiant à la connexion ;
