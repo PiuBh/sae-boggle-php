@@ -38,7 +38,7 @@ CREATE TABLE partie (
     nb_lignes        INTEGER      NOT NULL,
     nb_colonnes      INTEGER      NOT NULL,
     longueur_min     INTEGER      NOT NULL DEFAULT 3,
-    politique_score  VARCHAR(30)  NOT NULL,     -- nom du barème, détaillé dans README.md
+    politique_score  VARCHAR(30)  NOT NULL,     -- nom du barème
     etat             VARCHAR(20)  NOT NULL DEFAULT 'en_attente',
     date_debut       TIMESTAMP    NOT NULL DEFAULT now(),
     date_fin         TIMESTAMP,

@@ -9,7 +9,6 @@
 $pdo = require __DIR__ . '/../site/db.php';
 
 try {
-    // Les deux suppressions de comptes réussissent ensemble ou pas du tout.
     $pdo->beginTransaction();
 
     // La clé étrangère participation -> joueur n'a pas de ON DELETE CASCADE (sql/01_structure.sql) :

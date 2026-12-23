@@ -1,5 +1,5 @@
 <?php
-// Page 2 : espace joueur, réservé aux joueurs connectés (vérifié côté serveur à chaque chargement).
+// Espace joueur, réservé aux joueurs connectés (vérifié côté serveur à chaque chargement).
 require __DIR__ . '/session.php';
 exiger_connexion();
 

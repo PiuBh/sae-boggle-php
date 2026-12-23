@@ -1,5 +1,5 @@
 <?php
-// Page 1 : accueil.
+// Accueil.
 require __DIR__ . '/session.php';
 
 $titre_page = 'Accueil';

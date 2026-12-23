@@ -10,9 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 verifier_csrf();
 
-// On vide la session, puis on la détruit côté serveur : son identifiant ne vaut plus rien.
-// Pas besoin d'effacer le cookie : s'il revient, use_strict_mode (session.php) refuse cet
-// identifiant inconnu et en crée un nouveau, sur une session vide.
+// Pas besoin d'effacer le cookie : use_strict_mode (session.php) refuse un identifiant de session détruit.
 $_SESSION = [];
 session_destroy();
 

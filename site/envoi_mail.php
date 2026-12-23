@@ -12,7 +12,6 @@ require_once __DIR__ . '/lib/phpmailer/SMTP.php';
 // Renvoie true si le serveur SMTP a accepté le message, false sinon (le détail part dans le journal).
 function envoyer_mail($destinataire, $sujet, $texte)
 {
-    // true : une erreur lève une exception au lieu de passer inaperçue.
     $mail = new PHPMailer(true);
 
     try {
@@ -24,7 +23,7 @@ function envoyer_mail($destinataire, $sujet, $texte)
         $mail->SMTPAuth  = true;
         $mail->Username  = lire_config('SMTP_USER');
         $mail->Password  = lire_config('SMTP_PASS');
-        // 465 : chiffré dès la connexion (réglage du compte étudiant) ; sinon STARTTLS, en général sur 587.
+        // 465 : chiffré dès la connexion ; sinon STARTTLS, en général sur 587.
         if ($mail->Port === 465) {
             $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
         } else {
@@ -71,7 +70,6 @@ function envoyer_par_relais(string $destinataire, string $lien): bool
             'Authorization: Bearer ' . lire_config('RELAY_API_KEY'),
             'Content-Type: application/json',
         ],
-        // Sans cette option, curl_exec afficherait la réponse du relais dans la page.
         CURLOPT_RETURNTRANSFER => true,
         // Sans limite, un relais qui ne répond pas bloquerait la page.
         CURLOPT_TIMEOUT        => 10,

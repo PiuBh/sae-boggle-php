@@ -10,8 +10,8 @@ const MAX_DEMANDES_REINIT_IP = 5;
 const DUREE_REINIT = '1 hour';
 
 // REMOTE_ADDR vient de la connexion réseau : le visiteur ne peut pas le choisir, contrairement à
-// l'en-tête X-Forwarded-For. Limite : derrière le proxy de Render, REMOTE_ADDR est l'adresse du proxy,
-// la même pour beaucoup de visiteurs, donc le compteur par IP devient un compteur commun.
+// l'en-tête X-Forwarded-For. Limite : derrière le proxy de Render, REMOTE_ADDR peut être l'adresse du proxy,
+// partagée par plusieurs visiteurs : le compteur par IP devient alors commun.
 function adresse_ip()
 {
     return $_SERVER['REMOTE_ADDR'] ?? '';
@@ -20,7 +20,6 @@ function adresse_ip()
 // Aucune tentative n'est gardée plus d'une heure (la plus longue des deux fenêtres).
 function purger_tentatives($pdo)
 {
-    // Pas de valeur venant du visiteur dans cette requête : rien à préparer.
     $pdo->exec("DELETE FROM php_tentatives WHERE cree_le < now() - interval '1 hour'");
 }
 

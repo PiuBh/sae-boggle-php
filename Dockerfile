@@ -9,7 +9,7 @@ RUN apt-get update \
 # Compile et active le pilote PDO de PostgreSQL, absent de l'image officielle.
 RUN docker-php-ext-install pdo_pgsql
 
-# Désactive le listage des répertoires : un dossier sans index répond 403 au lieu d'afficher ses fichiers.
+# Désactive le listage des répertoires : un dossier sans index répond 404 au lieu d'afficher ses fichiers.
 RUN a2dismod -f autoindex
 
 # Masque la version d'Apache et le système dans les réponses ; grep arrête la construction si une ligne n'a pas été remplacée.
@@ -19,5 +19,5 @@ RUN sed -i -E 's/^ServerTokens .*/ServerTokens Prod/; s/^ServerSignature .*/Serv
 
 # Seul site/ est copié dans le dossier public d'Apache : sql/ et scripts/ restent inaccessibles depuis le web.
 COPY site/ /var/www/html/
-# Masque la version de PHP dans l'en-tete X-Powered-By.
+# Masque la version de PHP dans l'en-tête X-Powered-By.
 RUN echo "expose_php = Off" > /usr/local/etc/php/conf.d/expose.ini

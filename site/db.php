@@ -33,7 +33,6 @@ if ($sslmode !== '') {
 
 try {
     $pdo = new PDO($dsn, $utilisateur, $motDePasse, [
-        // Les erreurs SQL deviennent des exceptions : on ne les ignore pas par accident.
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         // Vraies requêtes préparées côté serveur : les valeurs ne sont jamais collées dans le SQL.
@@ -47,7 +46,6 @@ try {
     exit('Service momentanément indisponible.');
 }
 
-// On ne garde pas les identifiants en mémoire plus longtemps que nécessaire.
 unset($utilisateur, $motDePasse);
 
 return $pdo;

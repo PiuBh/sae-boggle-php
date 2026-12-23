@@ -20,10 +20,10 @@ sae-boggle-php/
 ├── sql/02_droits_application.sql  compte du site et ses droits limités (à lancer après sql/migrations.sql)
 ├── scripts/purge.php       suppression des données échues (ligne de commande, hors du dossier public)
 └── site/                   dossier public
-    ├── index.php           page 1 : accueil
+    ├── index.php           accueil
     ├── inscription.php, connexion.php, deconnexion.php
     ├── mot_de_passe_oublie.php, reinitialiser.php
-    ├── espace.php          page 2 : mes parties (protégée)
+    ├── espace.php          mes parties (protégée)
     ├── nouvelle_partie.php page provisoire (protégée)
     ├── donnees_personnelles.php  information RGPD, liée depuis le pied de page
     ├── session.php         réglages de session et en-têtes, inclus en tête de chaque page
@@ -229,7 +229,7 @@ et la finalité de l'adresse e-mail est rappelée sous le champ du formulaire d'
   (lien à usage unique, valable 1 heure).
 - **Sessions ouvertes** : après une réinitialisation, les sessions déjà ouvertes sur d'autres appareils ne sont pas fermées.
 - **Compteur par IP derrière un proxy** : le site n'utilise que `REMOTE_ADDR` (X-Forwarded-For est falsifiable). Derrière le proxy
-  de Render, cette adresse est celle du proxy : le compteur par IP devient commun à tous les visiteurs, et 20 échecs bloqueraient
+  de Render, cette adresse peut être celle du proxy : le compteur par IP devient alors commun à tous les visiteurs, et 20 échecs bloqueraient
   la connexion de tout le monde pendant 15 minutes.
 - **Blocage d'un compte par un tiers** : 5 échecs sur un pseudo le bloquent 15 minutes, même pour son vrai propriétaire.
 - **Purge des comptes** : `scripts/purge.php` n'est pas lancé automatiquement ; sur l'hébergement gratuit, il faut le lancer
